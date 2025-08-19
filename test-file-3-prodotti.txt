@@ -1,0 +1,13 @@
+FATTURA COMMERCIALE
+Fornitore: Gastronomia Milano SRL
+Data: 08/08/2025
+
+PRODOTTI ORDINATI:
+
+1. Mozzarella di Bufala 250g - €6.50 - Quantità: 4 pz
+2. Prosciutto San Daniele 100g - €9.20 - Quantità: 3 confezioni
+3. Rucola Fresca - €1.50 - Quantità: 6 buste
+
+TOTALE FATTURA: €66.60
+
+Pagamento: Bonifico bancario

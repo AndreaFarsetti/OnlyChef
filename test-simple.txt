@@ -1,0 +1,11 @@
+BOLLA DI CONSEGNA
+Fornitore: Alimentari Roma SRL
+Data: 08/08/2025
+
+PRODOTTI CONSEGNATI:
+
+1. Pasta Spaghetti 500g - €2.50 - Quantità: 10 pz
+2. Pomodori Pelati 400g - €1.20 - Quantità: 15 lattine  
+3. Parmigiano Reggiano DOP 200g - €8.50 - Quantità: 5 pz
+
+TOTALE ORDINE: €156.50

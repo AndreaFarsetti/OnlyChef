@@ -1,0 +1,200 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import { apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { 
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import { 
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { 
+  ChefHat, 
+  Sparkles, 
+  Settings,
+  Users,
+  Clock,
+  DollarSign,
+  Download,
+  Plus,
+  Edit,
+  Wine,
+  Save,
+  Trash2,
+  AlertTriangle,
+  Leaf,
+} from "lucide-react";
+import BackToDashboard from "@/components/BackToDashboard";
+
+interface MenuGenerationParams {
+  businessType: string;
+  seatingCapacity: number;
+  chefs: number;
+  pizzaioli: number;
+  assistantChefs: number;
+  dishwashers: number;
+  openingDays: string[];
+  serviceType: string;
+  menuType: string;
+  includeWinePairing: boolean;
+  lunchOpeningHours: string;
+  lunchClosingHours: string;
+  dinnerOpeningHours: string;
+  dinnerClosingHours: string;
+  openingHours: string;
+  closingHours: string;
+  priceRange: string;
+  targetCustomers: string;
+  specialRequests: string;
+  // Parametri tecnici cucina
+  kitchenTemperature: number;
+  refrigeratorsCount: number;
+  coldRoomsCount: number;
+  freezersCount: number;
+  boilersCount: number;
+  ovensCount: number;
+  ovenTypes: string[];
+  otherEquipment: string[];
+  fryersCount: number;
+  centralMachineBurners: number;
+  steelCounters: number;
+  kitchenArea: number;
+  kitchenLayout: string;
+}
+
+interface GeneratedDish {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  price: number;
+  preparationTime: number;
+  allergens: string[];
+  isVegetarian: boolean;
+  isVegan: boolean;
+  isSpecialty: boolean;
+  ingredients: string[];
+  ingredientCosts?: {
+    ingredient: string;
+    quantity: number;
+    unit: string;
+    unitPrice: number;
+    totalCost: number;
+  }[];
+  calculatedFoodCost?: number;
+  profitMargin?: number;
+  winePairing?: {
+    wineName: string;
+    wineType: string;
+    description: string;
+    price: number;
+  };
+}
+
+interface GeneratedMenu {
+  id: string;
+  name: string;
+  businessType: string;
+  menuType?: string;
+  includeWinePairing?: boolean;
+  season: string;
+  dishes: GeneratedDish[];
+  totalDishes: number;
+  averagePreparationTime: number;
+  estimatedRevenue: number;
+  createdAt: string;
+}
+
+export default function SmartChefMenuGenerator() {
+  const { toast } = useToast();
+  const { isAuthenticated, isLoading } = useAuth();
+  const queryClient = useQueryClient();
+  
+  // State for menu generation
+  const [currentStep, setCurrentStep] = useState(1);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generatedMenu, setGeneratedMenu] = useState<GeneratedMenu | null>(null);
+  const [editingDish, setEditingDish] = useState<GeneratedDish | null>(null);
+  const [addingCustomDish, setAddingCustomDish] = useState<{ category: string, menuId?: string } | null>(null);
+  const [viewingMenu, setViewingMenu] = useState<any>(null);
+  
+  // Form state for business parameters
+  const [params, setParams] = useState<MenuGenerationParams>({
+    businessType: "",
+    seatingCapacity: 50,
+    chefs: 1,
+    pizzaioli: 0,
+    assistantChefs: 1,
+    dishwashers: 1,
+    openingDays: ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
+    serviceType: "pranzo-cena",
+    menuType: "alla-carta",
+    includeWinePairing: false,
+    lunchOpeningHours: "12:00",
+    lunchClosingHours: "15:00",
+    dinnerOpeningHours: "19:00",
+    dinnerClosingHours: "23:00",
+    openingHours: "12:00",
+    closingHours: "23:00",
+    priceRange: "medium",
+    targetCustomers: "families",
+    specialRequests: "",
+    // Parametri tecnici cucina
+    kitchenTemperature: 25,
+    refrigeratorsCount: 2,
+    coldRoomsCount: 1,
+    freezersCount: 1,
+    boilersCount: 2,
+    ovensCount: 2,
+    ovenTypes: [],
+    otherEquipment: [],
+    fryersCount: 1,
+    centralMachineBurners: 4,
+    steelCounters: 2,
+    kitchenArea: 50,
+    kitchenLayout: "coherent"
+  });
+
+  // Redirect if not authenticated
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      toast({
+        title: "Non Autorizzato",
+        description: "Accesso in corso...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+    }
+  }, [isAuthenticated, isLoading, toast]);
+
+  // Fetch saved menus
+  const { data: savedMenus, isLoading: menusLoading } = useQuery({
+    queryKey: ["/api/smartchef/menus"],
+    enabled: true, // Always fetch for testing
